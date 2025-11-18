@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Movie Collection</title>
+
+  <!-- Correct file path since style.css is directly inside /public -->
+  <link rel="stylesheet" href="/style.css" />
+</head>
+
+<body>
+  <main class="container">
+    <h1>My Movie Collection</h1>
+    <p>Browse my curated movies — classics and modern favorites.</p>
+
+    <!-- Buttons -->
+    <div class="controls">
+      <button id="btnAll">View All Movies</button>
+      <button id="btnClassics">View Classic Movies</button>
+      <button id="btnGenres">View Genres</button>
+    </div>
+
+    <!-- Data display area -->
+    <div id="output" class="output"></div>
+  </main>
+
+  <script>
+    const output = document.getElementById('output');
+    const btnAll = document.getElementById('btnAll');
+    const btnClassics = document.getElementById('btnClassics');
+    const btnGenres = document.getElementById('btnGenres');
+
+    function showError(err) {
+      output.innerHTML = '<div class="error">Error: ' + err + '</div>';
+    }
+
+    function renderMovies(movies) {
+      if (!movies || movies.length === 0) {
+        output.innerHTML = '<p>No movies found.</p>';
+        return;
+      }
+
+      output.innerHTML = movies.map(m => `
+        <div class="movie-card">
+          <div class="movie-title">
+            ${m.title} <span class="year">(${m.releaseYear})</span>
+          </div>
+
+          <div class="movie-meta">
+            <span class="genre">${m.genre}</span>
+            <span class="director">Director: ${m.director}</span>
+            ${m.isClassic 
+              ? '<span class="badge classic">Classic</span>' 
+              : '<span class="badge recent">Recent</span>'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderGenres(data) {
+      if (!data || !data.genres || data.genres.length === 0) {
+        output.innerHTML = '<p>No genres found.</p>';
+        return;
+      }
+
+      output.innerHTML = `
+        <table class="genre-table">
+          <thead>
+            <tr><th>Genre</th><th>Movie Count</th></tr>
+          </thead>
+          <tbody>
+            ${data.genres.map(g => `
+              <tr>
+                <td>${g.name}</td>
+                <td>${g.movieCount}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function fetchAndRender(url, renderer) {
+      output.innerHTML = '<p>Loading...</p>';
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+        const data = await res.json();
+        renderer(data);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    // Button events
+    btnAll.addEventListener('click', () => fetchAndRender('/movies', renderMovies));
+    btnClassics.addEventListener('click', () => fetchAndRender('/movies/classics', renderMovies));
+    btnGenres.addEventListener('click', () => fetchAndRender('/movies/genres', renderGenres));
+
+    // Optional: load all movies on page load
+    fetchAndRender('/movies', renderMovies);
+  </script>
+
+</body>
+</html>
